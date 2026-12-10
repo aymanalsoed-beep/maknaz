@@ -29,6 +29,8 @@ a{color:var(--nili2)}
 .legend{display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center;padding:8px clamp(14px,3vw,32px);font-size:14.5px;border-bottom:1px solid var(--line);background:#fff}
 .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:6px}
 .sw.f{background:var(--farsh)} .sw.u{background:var(--usul)}
+.sw.d{background:none;border-bottom:2px dotted var(--nili2);border-radius:0;height:10px}
+.rwnote{flex-basis:100%;font-size:13.5px}
 
 /* المصحف */
 main{padding:18px clamp(8px,2vw,24px) 60px}
@@ -51,6 +53,11 @@ main{padding:18px clamp(8px,2vw,24px) 60px}
 .w.on{outline:2px solid var(--nili);outline-offset:1px;background:rgba(63,184,171,.3)}
 .w.hl{background:rgba(168,230,222,.45)}
 .mk{cursor:default;color:var(--nili)}
+.tx .w,.tx .mk,.tx .w0{font-size:.86em}
+.tx .mk{color:var(--fay)}
+.w.dv{text-decoration:underline dotted var(--nili2);text-decoration-thickness:1.5px;text-underline-offset:.35em}
+.w0{color:var(--nili2);text-decoration:underline dotted var(--usul);text-underline-offset:.35em;cursor:help}
+.pg-h .rwn{color:var(--nili2);font-weight:700}
 .pg-f{text-align:center;color:var(--muted);font-size:14px;margin-top:6px}
 .loading{padding:80px;text-align:center;color:var(--muted)}
 .pre .frame{opacity:.6}
@@ -95,7 +102,15 @@ details.ibara p{font-family:var(--quran);font-size:19px;line-height:2;margin:8px
 .btn:hover{filter:brightness(1.12)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--nili);color:#fff;padding:8px 18px;border-radius:10px;z-index:50}
 
+.rwg{display:flex;flex-direction:column;gap:6px}
+.rwr{display:flex;align-items:baseline;gap:12px;background:var(--paper);border-radius:10px;padding:2px 12px}
+.rwr .rt{font-size:30px;line-height:1.8;color:var(--nili);min-width:3em}
+.rwr .rn,.rwa .rn{font-size:14.5px;color:var(--muted)}
+
 /* صفحة الآية */
+.rwa{background:var(--page);border:1px solid var(--line);border-radius:14px;padding:8px 18px 10px;margin-bottom:10px}
+.rwa .rt{font-size:30px;line-height:2.1;text-align:justify}
+.rwa .w{font-family:inherit}
 .ayah-v{max-width:820px;margin:0 auto}
 .ayah-v .crumb{font-size:15px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .ayah-v h1{font-size:26px;margin:4px 0 14px;color:var(--nili)}

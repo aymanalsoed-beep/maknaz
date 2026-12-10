@@ -3,6 +3,8 @@
 المصحف: صفحات مصحف المدينة (طبعة 1421، خط QCF v2) من بيانات موقع مرقوم المولّدة
 (web/data/v2/{n}.json فيها رموز كل كلمة ورؤوس الآي وأنواع الأسطر)، وتُبدَّل فيها
 أرقام كلمات مرقوم بالمعرّف المشترك سورة:آية:كلمة من maknaz.word_keys.
+مصاحف الروايات: نص الروايات السبع في مرقوم (حفص، شعبة، قالون، ورش، البزي، الدوري، السوسي)
+على الصفحات نفسها، برؤوس آي كل رواية على عدّها، وبخط مصحفها من مجمع الملك فهد.
 الخلاف: من مخطط maknaz (الأوجه والنسبة والعبارات والشواهد) لكل سورة فيها خلاف.
 
 الاستعمال:
@@ -118,10 +120,13 @@ def main(db, marqum, out):
 
     mdata = os.path.join(marqum, 'web', 'data')
     mmeta = json.load(open(os.path.join(mdata, 'meta.json'), encoding='utf-8'))
-    ayat = defaultdict(lambda: defaultdict(lambda: {'w': [], 'p': None}))
+    # مصاحف الروايات السبعة في مرقوم: نص كل رواية كلمةً كلمة (t: ما خالفت فيه حفصًا، و0 كلمة ليست في مصحفها)
+    # ورؤوس الآي لكل عدّ (e)، فتُعرض كل رواية على صفحات مصحف المدينة وأسطره بخط مصحفها من المجمع.
+    ayat = defaultdict(lambda: defaultdict(lambda: {'w': [], 'p': None, 'r': [], 'd': False}))
     for n in range(1, 605):
         d = json.load(open(os.path.join(mdata, 'v2', f'{n}.json'), encoding='utf-8'))
         lines = []
+        last = None  # آخر آية (سورة، آية) لإلحاق الكلمات الزائدة في بعض المصاحف بها
         for L in d['l']:
             if L['t'] in ('s', 'b'):
                 lines.append({k: v for k, v in L.items()}); continue
@@ -130,14 +135,26 @@ def main(db, marqum, out):
                 if 'm' in w:
                     ks.append({'m': w['m'], 'g': w['g']}); continue
                 k = key.get(w['i'])
-                if not k or not w.get('g'): continue  # ليست في مصحف حفص أو موصولة بما قبلها
-                o = {'k': k, 'g': w['g'], 'h': w['h']}
+                o = {}
+                if k: o['k'] = k
+                if w.get('g') and k: o['g'] = w['g']  # في خط الصفحة (حفص)؛ ما سواه موصول بما قبله أو ليس في مصحف حفص
+                if w.get('h'): o['h'] = w['h']
+                if w.get('t'): o['t'] = w['t']
+                if w.get('e'): o['e'] = w['e']
                 if k in marks: o['x'] = marks[k]
+                if not k and not w.get('t'): continue
                 ks.append(o)
-                s, a, _ = map(int, k.split(':'))
-                ay = ayat[s][a]
-                ay['w'].append([k, w['h']] + ([marks[k]] if k in marks else []))
-                if ay['p'] is None: ay['p'] = n
+                if k:
+                    s, a, _ = map(int, k.split(':'))
+                    last = (s, a)
+                elif last is None:
+                    continue
+                ay = ayat[last[0]][last[1]]
+                ay['r'].append([k, w.get('h')] + ([w['t']] if w.get('t') else []))
+                if w.get('t'): ay['d'] = True
+                if k and o.get('g'):
+                    ay['w'].append([k, w['h']] + ([marks[k]] if k in marks else []))
+                    if ay['p'] is None: ay['p'] = n
             line = {'t': 'a', 'k': ks}
             if L.get('c'): line['c'] = 1
             lines.append(line)
@@ -145,7 +162,8 @@ def main(db, marqum, out):
 
     for s, aa in ayat.items():
         dump(os.path.join(out, 'data', 'ayat', f'{s}.json'),
-             {'s': s, 'a': [{'n': a, 'p': v['p'], 'w': v['w']} for a, v in sorted(aa.items())]})
+             {'s': s, 'a': [{'n': a, 'p': v['p'], 'w': v['w'], **({'r': v['r']} if v['d'] else {})}
+                            for a, v in sorted(aa.items())]})
     for s, d in by_surah.items():
         dump(os.path.join(out, 'data', 'khilaf', f'{s}.json'), d)
 
@@ -155,6 +173,9 @@ def main(db, marqum, out):
                    for x in mmeta['surahs']],
         'juz': lay.get('juz_start'), 'pages': lay['pages'],
         'khilaf_surahs': sorted(by_surah), 'sources': sources,
+        'riwayat': [{'id': r['id'], 'name': r['name'], 'font': r['font'], 'title': r['title'], 'count': r['count'],
+                     'count_name': next(c['name'] for c in mmeta['count_systems'] if c['id'] == r['count'])}
+                    for r in mmeta['riwayat']],
         'counts': {'spans': sum(len(d['spans']) for d in by_surah.values()),
                    'wujuh': sum(len(sp['wujuh']) for d in by_surah.values() for sp in d['spans'])},
     }
@@ -175,6 +196,13 @@ def main(db, marqum, out):
             f = TTFont(src); f.flavor = 'woff2'; f.save(dst)
     if os.path.abspath(cache) != os.path.abspath(os.path.join(out, 'fonts')):
         shutil.copytree(cache, os.path.join(out, 'fonts'), dirs_exist_ok=True)
+    # خطوط مصاحف الروايات من مجمع الملك فهد تُنسخ كما هي دون تحويل: رخصتها تبيح النسخ والتوزيع مجانًا
+    # وتمنع التعديل (انظر رخصة المجمع في جدول name داخل كل خط).
+    K = os.path.join(marqum, 'data', 'mushaf-data', 'kfgqpc')
+    os.makedirs(os.path.join(out, 'fonts', 'riwayat'), exist_ok=True)
+    for r in meta['riwayat']:
+        src = sorted(f for f in os.listdir(os.path.join(K, r['font'])) if f.lower().endswith('.ttf'))[0]
+        shutil.copy(os.path.join(K, r['font'], src), os.path.join(out, 'fonts', 'riwayat', f"{r['font']}.ttf"))
     open(os.path.join(out, '.nojekyll'), 'w').close()
     print(f"الموقع جاهز في {out}: {meta['counts']['spans']} موضع خلاف، {meta['counts']['wujuh']} وجه، "
           f"في {len(by_surah)} سورة.")

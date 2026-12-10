@@ -9,11 +9,13 @@ const GRADE = {mutawatir: 'متواترة', sahih: 'صحيحة', shadhdh: 'شا�
 const MODE = {qara: 'قرأ به', ruwiya: 'رُوي عنه', nusiba: 'نُسب إليه'};
 const KIND = {farsh: ['فرش', 'f'], usul: ['أصول', 'u']};
 
-let META;
-const S = {page: 1, sel: null, view: 'mushaf'};
+let META, RW = {};
+const S = {page: 1, sel: null, view: 'mushaf', rw: 1};
+const store = {get: k => { try { return localStorage.getItem('maknaz-' + k); } catch (e) { return null; } },
+               set: (k, v) => { try { localStorage.setItem('maknaz-' + k, v); } catch (e) {} }};
 const cache = {};
 const fonts = {}, READY = new Set();
-const words = new Map();  // المعرّف -> {h, x}
+const words = new Map();  // المعرّف -> {h, x, t}
 
 const getJSON = url => cache[url] ||= fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
 const pageData = n => getJSON(`data/pages/${n}.json`);
@@ -28,14 +30,51 @@ function pageFont(n) {
   return fonts[fam];
 }
 
+// ——— مصاحف الروايات ———
+// نص الكلمة في رواية: t فيه ما خالفت فيه الرواية حفصًا (0: ليست في مصحفها)، وإلا فهي كحفص
+const textOf = (w, rw) => {
+  if (rw !== 1 && w.t && rw in w.t) return w.t[rw] === 0 ? null : w.t[rw];
+  return w.h ?? null;
+};
+// يُعلَّم ما خالفت فيه الرواية حفصًا في حروفه (إبدال، نقل، حذف، فرش)، لا في الضبط وحده:
+// تُحذف علامات الضبط، وتُوحَّد صور ألف الوصل والياء المغربية
+const letters = t => t.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0888-\u089F\u08CA-\u08FF\u0640]/g, '')
+  .replace(/[ٱ\u0870-\u0887]/g, 'ا').replace(/[ىے]/g, 'ي').replace(/ۓ/g, 'ئ');
+const differs = (w, rw) => rw !== 1 && !!w.t && rw in w.t && w.t[rw] !== 0 && !!w.h && letters(w.t[rw]) !== letters(w.h);
+const rwFont = rw => `rw-${RW[rw].font}`;
+// يجمع الروايات المتفقة في نص الكلمة أو الآية: [[النص، [الروايات]]]
+function groupBy(textFn) {
+  const g = new Map();
+  for (const r of META.riwayat) { const t = textFn(r.id); if (!g.has(t)) g.set(t, []); g.get(t).push(r); }
+  return [...g];
+}
+
 // ——— المصحف ———
 function lineHTML(L) {
   if (L.t === 's') return `<div class="ln hdr"><span class="fr">header</span><span class="nm">surah${String(L.s).padStart(3, '0')}</span></div>`;
   if (L.t === 'b') return `<div class="ln bsm">﷽</div>`;
+  const rw = S.rw, glyph = rw === 1, cs = RW[rw].count;
   let h = '';
   for (const w of L.k) {
-    if (w.m !== undefined) { h += `<span class="mk">${w.g}</span>`; continue; }
-    words.set(w.k, w);
+    if (w.m !== undefined) { if (glyph) h += `<span class="mk">${w.g}</span>`; continue; }
+    if (w.k) words.set(w.k, w);
+    if (glyph) {
+      if (!w.g) continue;  // موصولة بما قبلها في خط الصفحة، أو ليست في مصحف حفص
+    } else {
+      const t = textOf(w, rw);
+      if (t == null) continue;  // ليست في مصحف هذه الرواية
+      if (!w.k) {
+        h += `<span class="w0" title="${esc(`في مصحف ${RW[rw].name} وليست في مصحف حفص`)}">${esc(t)}</span>`;
+      } else {
+        const cls = ['w'];
+        if (w.x) cls.push('x' + w.x);
+        if (differs(w, rw)) cls.push('dv');
+        if (S.sel === w.k) cls.push('on');
+        h += `<button class="${cls.join(' ')}" data-k="${w.k}" title="${w.k}">${esc(t)}</button>`;
+      }
+      if (w.e && w.e[cs]) h += `<span class="mk">۝${ar(w.e[cs])}</span>`;
+      continue;
+    }
     const cls = ['w'];
     if (w.x) cls.push('x' + w.x);
     if (S.sel === w.k) cls.push('on');
@@ -54,10 +93,10 @@ function juzOf(p) {
   return j;
 }
 function pageHTML(d) {
-  const s = firstSurah(d), short = d.l.length < 12;
+  const s = firstSurah(d), short = d.l.length < 12, glyph = S.rw === 1;
   return `<article class="pg" data-p="${d.p}">
-    <div class="pg-h"><span>سورة ${esc(surahName(s))}</span><span>الجزء ${ar(juzOf(d.p))}</span></div>
-    <div class="frame${short ? ' short' : ''}" style="font-family:'pg-${d.p}'">${d.l.map(lineHTML).join('')}</div>
+    <div class="pg-h"><span>سورة ${esc(surahName(s))}</span>${glyph ? '' : `<span class="rwn">رواية ${esc(RW[S.rw].name)}</span>`}<span>الجزء ${ar(juzOf(d.p))}</span></div>
+    <div class="frame${short ? ' short' : ''} ${glyph ? 'gl' : 'tx'}" style="font-family:'${glyph ? 'pg-' + d.p : rwFont(S.rw)}'">${d.l.map(lineHTML).join('')}</div>
     <div class="pg-f">${ar(d.p)}</div></article>`;
 }
 function fit(pg) {
@@ -70,7 +109,7 @@ function fit(pg) {
     if (ln.classList.contains('c')) sum += parseFloat(getComputedStyle(ln).columnGap || 0) * (ln.children.length - 1);
     worst = Math.max(worst, sum / ln.clientWidth);
   });
-  if (worst > 0) fr.style.fontSize = (W / 14 / worst * 0.985) + 'px';
+  if (worst > 0) fr.style.fontSize = (W / 14 / worst * (fr.classList.contains('tx') ? 0.95 : 0.985)) + 'px';
 }
 
 let seq = 0;
@@ -81,9 +120,10 @@ async function renderMushaf() {
   syncNav();
   const sp = $('#mushaf');
   if (!sp.children.length) sp.innerHTML = '<div class="loading">جارٍ التحميل…</div>';
+  const glyph = S.rw === 1;
   const [datas] = await Promise.all([
     Promise.all(pages.map(pageData)),
-    Promise.all(pages.map(pageFont)),
+    glyph ? Promise.all(pages.map(pageFont)) : document.fonts.load(`20px '${rwFont(S.rw)}'`, 'بسم').catch(() => null),
     document.fonts.load('20px "quran-common"', 'header'), document.fonts.load('20px "surah-name-v2"', 'surah001'),
   ]);
   if (my !== seq) return;
@@ -92,11 +132,17 @@ async function renderMushaf() {
   sp.innerHTML = datas.map(pageHTML).join('');
   sp.querySelectorAll('.pg').forEach(fit);
   // تحميل الصفحات المجاورة مسبقًا
-  for (const p of [pages[0] - 1, pages[pages.length - 1] + 1]) if (p >= 1 && p <= META.pages) { pageData(p); pageFont(p); }
+  for (const p of [pages[0] - 1, pages[pages.length - 1] + 1]) if (p >= 1 && p <= META.pages) { pageData(p); if (glyph) pageFont(p); }
 }
 
 function syncNav() {
   $('#page').value = S.page;
+  $('#riwaya').value = S.rw;
+  const r = RW[S.rw];
+  $('#rwnote').innerHTML = S.rw === 1
+    ? 'صفحات مصحف المدينة (طبعة ١٤٢١هـ) بخط صفحاته، ورؤوس الآي على العدّ الكوفي.'
+    : `${esc(r.title)}: النص على صفحات مصحف المدينة وأسطره للمقارنة، وبخط مصحف الرواية، ورؤوس الآي على <b>${esc(r.count_name)}</b>.`;
+  $('#lg-dv').hidden = S.rw === 1;
   let s = 1;
   for (const x of META.surahs) if (x.page <= S.page) s = x.n;
   $('#surah').value = s;
@@ -200,10 +246,22 @@ async function openWord(k) {
   document.querySelectorAll(`.w[data-k="${k}"]`).forEach(e => e.classList.add('on'));
   const [s, a] = k.split(':').map(Number);
   if (!words.has(k)) { const ay = await ayatOf(s); const w = ay?.a.find(x => x.n === a)?.w.find(x => x[0] === k); if (w) words.set(k, {h: w[1], x: w[2]}); }
+  if (!words.get(k)?.r) {  // نص الكلمة في الروايات من ملف الآيات
+    const ay = await ayatOf(s), x = ay?.a.find(v => v.n === a), rr = x?.r?.find(e => e[0] === k);
+    words.set(k, {...(words.get(k) || {}), t: rr?.[2], r: 1});
+  }
   const w = words.get(k) || {};
   const {d, spans} = await spansFor([k]);
-  let h = `<div class="wh"><span class="big">${esc(w.h || '')}</span><span class="key">${k}</span></div>
-    <div class="muted">سورة ${esc(surahName(s))}، الآية ${ar(a)}</div>`;
+  const big = S.rw === 1 ? `<span class="big">${esc(w.h || '')}</span>`
+    : `<span class="big" style="font-family:'${rwFont(S.rw)}'">${esc(textOf(w, S.rw) || w.h || '')}</span>`;
+  let h = `<div class="wh">${big}<span class="key">${k}</span></div>
+    <div class="muted">سورة ${esc(surahName(s))}، الآية ${ar(a)}${S.rw === 1 ? '' : ` · مصحف ${esc(RW[S.rw].name)}`}</div>`;
+  const g = groupBy(id => textOf(w, id));
+  if (g.length > 1) {
+    h += `<div class="lay"><h3>في مصاحف الروايات</h3><div class="rwg">${g.map(([t, rs]) =>
+      `<div class="rwr"><span class="rt" style="font-family:'${rwFont(rs[0].id)}'">${t == null ? '<i class="muted">ليست في مصحفه</i>' : esc(t)}</span><span class="rn">${rs.map(r => esc(r.name)).join('، ')}</span></div>`).join('')}</div>
+      <div class="src">من مصاحف مجمع الملك فهد الرقمية بالروايات، عبر قاعدة «مرقوم».</div></div>`;
+  }
   if (spans.length) h += spans.map(sp => spanHTML(sp, d)).join('');
   else h += `<div class="lay"><h3>الخلاف</h3><div class="none">لا خلاف مسجّلًا في هذه الكلمة بعد. المدخل حتى الآن: ${META.khilaf_surahs.map(x => 'سورة ' + surahName(x)).join('، ')}.</div></div>`;
   const issue = `${REPO}/issues/new?title=${encodeURIComponent('خطأ في ' + k)}&body=${encodeURIComponent('الكلمة: ' + (w.h || '') + ' (' + k + ')\nالرابط: ' + location.href + '\n\nالخطأ:\n')}`;
@@ -242,10 +300,31 @@ async function renderAyah(s, a) {
     h += `<div class="mawdi"><h3>${esc(t)} <small class="muted" style="font-family:var(--ui);font-size:14px">${sp.keys.join('، ')}</small></h3>${spanHTML(sp, d)}</div>`;
   } else h += `<div class="none">لا خلاف مسجّلًا في هذه الآية بعد.</div>`;
   h += `</section>
-    <section><h2>قريبًا في صفحة الآية</h2><div class="none">الآية في مصاحف الروايات، ومواضعها في المتون وشروحها، والوقف، والتلاوات، والمظانّ.</div></section>
+    <section><h2>الآية في مصاحف الروايات</h2>${rwAyah(x)}</section>
+    <section><h2>قريبًا في صفحة الآية</h2><div class="none">مواضعها في المتون وشروحها، والوقف، والتلاوات، والمظانّ.</div></section>
     <div class="anav">${prev ? `<a class="btn o" href="${prev}">› الآية السابقة</a>` : '<span></span>'}${next ? `<a class="btn o" href="${next}">الآية التالية ‹</a>` : ''}</div>`;
   el.innerHTML = h;
   scrollTo(0, 0);
+}
+
+// نص الآية (على كلمات العدّ الكوفي) في كل رواية، والروايات المتفقة في نصها مجموعة
+function rwAyah(x) {
+  const toks = x.r || x.w.map(w => [w[0], w[1]]);
+  for (const e of toks) if (e[0]) words.set(e[0], {...(words.get(e[0]) || {h: e[1]}), t: e[2], r: 1});
+  const txt = id => toks.map(e => textOf({h: e[1], t: e[2]}, id)).filter(t => t != null).join(' ');
+  const g = groupBy(txt);
+  let h = g.length === 1 ? '<div class="none">لا تختلف المصاحف السبعة في كتابة هذه الآية وضبطها.</div>' : '';
+  for (const [, rs] of g) {
+    const id = rs[0].id;
+    const body = toks.map(e => {
+      const t = textOf({h: e[1], t: e[2]}, id);
+      if (t == null) return '';
+      const cls = ['w']; if (differs({h: e[1], t: e[2]}, id)) cls.push('dv');
+      return e[0] ? `<button class="${cls.join(' ')}" data-k="${e[0]}">${esc(t)}</button>` : `<span class="w0 dv">${esc(t)}</span>`;
+    }).filter(Boolean).join(' ');
+    h += `<div class="rwa"><div class="rn">${rs.map(r => esc(r.name)).join('، ')}</div><div class="rt" style="font-family:'${rwFont(id)}'">${body}</div></div>`;
+  }
+  return h + '<div class="src">النص من مصاحف مجمع الملك فهد الرقمية بالروايات (عبر «مرقوم»)، على حدود الآية في العدّ الكوفي. المسطّر ما خالفت فيه الرواية حفصًا في حروفه لا في ضبطه وحده.</div>';
 }
 
 // ——— التوجيه ———
@@ -277,10 +356,24 @@ const go = p => { location.hash = `#p/${Math.min(Math.max(1, p), META.pages)}`; 
 
 async function init() {
   META = await getJSON('data/meta.json');
+  META.riwayat.forEach(r => RW[r.id] = r);
   const st = document.createElement('style');
   st.textContent = `@font-face{font-family:"quran-common";src:url(fonts/quran-common.woff2) format("woff2");font-display:block}
-@font-face{font-family:"surah-name-v2";src:url(fonts/surah-name-v2.woff2) format("woff2");font-display:block}`;
+@font-face{font-family:"surah-name-v2";src:url(fonts/surah-name-v2.woff2) format("woff2");font-display:block}` +
+    META.riwayat.map(r => `@font-face{font-family:"rw-${r.font}";src:url(fonts/riwayat/${r.font}.ttf) format("truetype");font-display:swap}`).join('');
   document.head.append(st);
+  // المصحف المختار: من الرابط (?r=warsh) ثم من آخر اختيار
+  const want = new URLSearchParams(location.search).get('r') || store.get('rw');
+  const pick = META.riwayat.find(r => r.font === want || String(r.id) === want);
+  if (pick) S.rw = pick.id;
+  $('#riwaya').innerHTML = META.riwayat.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  $('#riwaya').onchange = e => {
+    S.rw = +e.target.value; store.set('rw', RW[S.rw].font);
+    const u = new URL(location.href);
+    if (S.rw === 1) u.searchParams.delete('r'); else u.searchParams.set('r', RW[S.rw].font);
+    history.replaceState(null, '', u);
+    if (S.view === 'mushaf') renderMushaf().then(() => S.sel && openWord(S.sel)); else route();
+  };
   $('#surah').innerHTML = META.surahs.map(s => `<option value="${s.n}">${ar(s.n)}. ${esc(s.name)}</option>`).join('');
   $('#surah').onchange = e => go(META.surahs[e.target.value - 1].page);
   $('#page').onchange = e => go(+e.target.value);
