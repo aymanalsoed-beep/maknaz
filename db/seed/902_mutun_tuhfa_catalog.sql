@@ -1,0 +1,26 @@
+-- مولَّد بـ scripts/gen_mutun.py من data/mutun/902_tuhfa_catalog.json — لا يُحرَّر يدويًا
+-- فهرس شروح التحفة وحواشيها التي لم يُدخل نصها بعد (لا نص لها في خزانة المعارف؛ مصوّرة في «الجامع»)
+-- كل السجلات «مسودة» حتى تُراجع.
+SET search_path = maknaz, quran, public;
+
+INSERT INTO sources (title, short_title, author, author_death_hijri, kind, science, parent_source_id, is_jami, khizana_book_id, url, notes) SELECT 'تحفة الأطفال والغلمان في تجويد القرآن', 'التحفة', NULL, NULL, 'matn', 'tajwid', NULL, false, NULL, NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM sources WHERE short_title = 'التحفة');
+UPDATE sources SET science = 'tajwid' WHERE short_title = 'التحفة' AND science IS NULL;
+INSERT INTO sources (title, short_title, author, author_death_hijri, kind, science, parent_source_id, is_jami, khizana_book_id, url, notes) SELECT 'فتح الأقفال بشرح تحفة الأطفال', 'فتح الأقفال', 'سليمان الجمزوري', NULL, 'sharh', 'tajwid', (SELECT id FROM sources WHERE short_title = 'التحفة'), false, NULL, 'https://aljam3.com/ar/16020', 'شرح الناظم. النص لم يُدخل: في «الجامع» مصوّرة (16020، و15949 بتحقيق القاضي).' WHERE NOT EXISTS (SELECT 1 FROM sources WHERE short_title = 'فتح الأقفال');
+UPDATE sources SET science = 'tajwid', parent_source_id = (SELECT id FROM sources WHERE short_title = 'التحفة') WHERE short_title = 'فتح الأقفال' AND science IS NULL;
+INSERT INTO sources (title, short_title, author, author_death_hijri, kind, science, parent_source_id, is_jami, khizana_book_id, url, notes) SELECT 'أقرب الأقوال على فتح الأقفال', 'حاشية الضباع على فتح الأقفال', 'علي محمد الضباع', NULL, 'hashiya', 'tajwid', (SELECT id FROM sources WHERE short_title = 'فتح الأقفال'), false, NULL, NULL, 'ذكرها المرصفي في «هداية القاري» في مؤلفات الضباع: «أقرب الأقوال على فتح الأقفال حاشية على شرح تحفة الأطفال». النص لم يُدخل.' WHERE NOT EXISTS (SELECT 1 FROM sources WHERE short_title = 'حاشية الضباع على فتح الأقفال');
+UPDATE sources SET science = 'tajwid', parent_source_id = (SELECT id FROM sources WHERE short_title = 'فتح الأقفال') WHERE short_title = 'حاشية الضباع على فتح الأقفال' AND science IS NULL;
+INSERT INTO sources (title, short_title, author, author_death_hijri, kind, science, parent_source_id, is_jami, khizana_book_id, url, notes) SELECT 'فتح الملك المتعال بشرح تحفة الأطفال', 'فتح الملك المتعال', 'محمد الميهي الأحمدي', NULL, 'sharh', 'tajwid', (SELECT id FROM sources WHERE short_title = 'التحفة'), false, NULL, NULL, 'ذكره صاحب «إيضاح المكنون» والمرصفي. النص لم يُدخل.' WHERE NOT EXISTS (SELECT 1 FROM sources WHERE short_title = 'فتح الملك المتعال');
+UPDATE sources SET science = 'tajwid', parent_source_id = (SELECT id FROM sources WHERE short_title = 'التحفة') WHERE short_title = 'فتح الملك المتعال' AND science IS NULL;
+INSERT INTO sources (title, short_title, author, author_death_hijri, kind, science, parent_source_id, is_jami, khizana_book_id, url, notes) SELECT 'منحة ذي الجلال في شرح تحفة الأطفال', 'منحة ذي الجلال', 'علي محمد الضباع', NULL, 'sharh', 'tajwid', (SELECT id FROM sources WHERE short_title = 'التحفة'), false, NULL, 'https://aljam3.com/ar/16064', 'الشرح الكبير للضباع على التحفة. النص لم يُدخل: في «الجامع» مصوّر بتحقيق عبد المقصود (16054، 16064).' WHERE NOT EXISTS (SELECT 1 FROM sources WHERE short_title = 'منحة ذي الجلال');
+UPDATE sources SET science = 'tajwid', parent_source_id = (SELECT id FROM sources WHERE short_title = 'التحفة') WHERE short_title = 'منحة ذي الجلال' AND science IS NULL;
+INSERT INTO sources (title, short_title, author, author_death_hijri, kind, science, parent_source_id, is_jami, khizana_book_id, url, notes) SELECT 'بغية الكمال شرح تحفة الأطفال', 'بغية الكمال', 'أسامة بن عبد الوهاب', NULL, 'sharh', 'tajwid', (SELECT id FROM sources WHERE short_title = 'التحفة'), false, NULL, 'https://aljam3.com/ar/15964', 'معاصر. النص لم يُدخل: في «الجامع» مصوّر.' WHERE NOT EXISTS (SELECT 1 FROM sources WHERE short_title = 'بغية الكمال');
+UPDATE sources SET science = 'tajwid', parent_source_id = (SELECT id FROM sources WHERE short_title = 'التحفة') WHERE short_title = 'بغية الكمال' AND science IS NULL;
+INSERT INTO sources (title, short_title, author, author_death_hijri, kind, science, parent_source_id, is_jami, khizana_book_id, url, notes) SELECT 'تقريب المنال بشرح تحفة الأطفال', 'تقريب المنال', 'حسن حسن دمشقية', NULL, 'sharh', 'tajwid', (SELECT id FROM sources WHERE short_title = 'التحفة'), false, NULL, 'https://aljam3.com/ar/15918', 'معاصر. النص لم يُدخل: في «الجامع» مصوّر.' WHERE NOT EXISTS (SELECT 1 FROM sources WHERE short_title = 'تقريب المنال');
+UPDATE sources SET science = 'tajwid', parent_source_id = (SELECT id FROM sources WHERE short_title = 'التحفة') WHERE short_title = 'تقريب المنال' AND science IS NULL;
+INSERT INTO sources (title, short_title, author, author_death_hijri, kind, science, parent_source_id, is_jami, khizana_book_id, url, notes) SELECT 'مفتاح الكمال شرح تحفة الأطفال', 'مفتاح الكمال', 'فتح محمد', 1407, 'sharh', 'tajwid', (SELECT id FROM sources WHERE short_title = 'التحفة'), false, NULL, NULL, 'ذكره البرماوي في «إمتاع الفضلاء». النص لم يُدخل.' WHERE NOT EXISTS (SELECT 1 FROM sources WHERE short_title = 'مفتاح الكمال');
+UPDATE sources SET science = 'tajwid', parent_source_id = (SELECT id FROM sources WHERE short_title = 'التحفة') WHERE short_title = 'مفتاح الكمال' AND science IS NULL;
+
+
+
+
+
