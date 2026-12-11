@@ -158,6 +158,8 @@ def tajweed(db, marqum, out):
             segs.append([m.group(2), r['id'] if r and r['id'] in ids else 0])
             pos = m.end()
         if pos < len(t): segs.append([t[pos:], 0])
+        # أحكام يولّدها مكنز (لا وسم لها في نص QUL): تُلحق بلا نص، فتظهر في قائمة أحكام الكلمة
+        segs += [['', i] for i in sorted(ids - {x[1] for x in segs})]
         surahs[int(k.split(':')[0])][k] = segs
     for s_, d in surahs.items(): dump(os.path.join(out, 'data', 'tajweed', f'{s_}.json'), d)
     for r in rules:
