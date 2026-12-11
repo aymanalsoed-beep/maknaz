@@ -82,8 +82,58 @@ def jalala(words, tafkhim):
     return out
 
 
+# الراء: تُحكم في الوصل بحركتها، والساكنة بما قبلها؛ والراء في آخر الآية بالوقف عليها بالسكون.
+FATH = set('\u064E\u064F\u064B\u064C\u065E\u0657')         # فتح وضم، وتنوينهما بصوره
+KASRA = set('\u0650\u064D\u0656')
+ISTILA = set('خصضغطقظ')
+def letters(t):
+    """[(الحرف، علاماته)...] بلا علامات الوقف."""
+    out = []
+    for ch in TAIL.sub('', t):
+        if MARKS.match(ch) or ch == '\u0640':
+            if out: out[-1][1] += ch
+        elif not ch.isspace() and ch != '۞': out.append([ch, ''])
+    return out
+
+
+def raa(words):
+    """لكل كلمة فيها راء: مجموعة أحكامها {'tafkhim', 'tarqiq', 'jawaz'}."""
+    out = defaultdict(set)
+    for i, (k, t) in enumerate(words):
+        if 'ر' not in t: continue
+        L = letters(t)
+        last_in_ayah = i + 1 >= len(words) or words[i + 1][0].split(':')[:2] != k.split(':')[:2]
+        for j, (ch, m) in enumerate(L):
+            if ch != 'ر': continue
+            if '\u06EA' in m or '\u06EA' in (L[j + 1][1] if j + 1 < len(L) else ''): out[k].add('tarqiq'); continue  # مجريها: إمالة
+            final = j == len(L) - 1
+            p = L[j - 1] if j else None
+            if final and last_in_ayah:                                   # الوقف بالسكون
+                if set(m) & KASRA and base(t).lstrip('وف') in ('يسر', 'نذر'):  # ياء محذوفة بعدها: الوجهان والترقيق أولى
+                    out[k].add('jawaz'); continue
+                pp = L[j - 2] if j > 1 else None
+                if p and (set(p[1]) & KASRA or (p[0] == 'ي' and not set(p[1]) & FATH and not set(p[1]) & KASRA)): out[k].add('tarqiq')
+                elif p and pp and SUKUN in p[1] and set(pp[1]) & KASRA:
+                    out[k].add('jawaz' if p[0] in ISTILA else 'tarqiq')
+                else: out[k].add('tafkhim')
+                continue
+            if set(m) & KASRA: out[k].add('tarqiq'); continue
+            if set(m) & FATH: out[k].add('tafkhim'); continue
+            # ساكنة
+            if not p or p[0] == 'ٱ': out[k].add('tafkhim'); continue        # بعد همزة وصل: كسرها عارض
+            if set(p[1]) & KASRA:
+                n = L[j + 1] if j + 1 < len(L) else None
+                if n and n[0] in ISTILA: out[k].add('jawaz' if set(n[1]) & KASRA else 'tafkhim')
+                else: out[k].add('tarqiq')
+            else: out[k].add('tafkhim')
+    return out
+
+
 GEN = {'izhar_halqi': izhar_halqi, 'izhar_shafawi': izhar_shafawi, 'laam_qamariyah': laam_qamariyah,
-       'jalala_tafkhim': lambda w: jalala(w, True), 'jalala_tarqiq': lambda w: jalala(w, False)}
+       'jalala_tafkhim': lambda w: jalala(w, True), 'jalala_tarqiq': lambda w: jalala(w, False),
+       'raa_tafkhim': lambda w: [k for k, v in raa(w).items() if 'tafkhim' in v],
+       'raa_tarqiq': lambda w: [k for k, v in raa(w).items() if 'tarqiq' in v],
+       'raa_jawaz': lambda w: [k for k, v in raa(w).items() if 'jawaz' in v]}
 
 out = subprocess.run(['psql', db, '-X', '-q', '-c', "COPY (SELECT key FROM maknaz.word_keys) TO STDOUT WITH CSV"],
                      check=True, capture_output=True, text=True).stdout
