@@ -8,7 +8,7 @@ from..to، و"parent" رقم مقطع في هذا الملف إن كان حاش�
 و"shawahid" (البيت شاهد لقاعدة في usul_rules بعنوانها؛ إن لم توجد القاعدة بعدُ لم يُدرج شيء).
 البيت يُدرج بـ ON CONFLICT DO UPDATE لا يمس ما أدخله الفرش (النص والرموز)، ويضيف الباب والصفحة.
 لذلك تُرقَّم ملفات المتون 9xx لتأتي بعد ملفات الفرش والأصول."""
-import json, sys, pathlib
+import json, re, sys, pathlib
 p = pathlib.Path(sys.argv[1]).resolve()
 spec = json.loads(p.read_text(encoding='utf-8'))
 root = p.resolve().parent.parent.parent
@@ -16,6 +16,36 @@ q = lambda s: 'NULL' if s is None else "'" + str(s).replace("'", "''") + "'"
 m = spec['matn']
 M = f"(SELECT id FROM sources WHERE short_title = {q(m['short_title'])})"
 tag = p.stem
+
+def parse_matn_file(fn):
+    """المتن من ملف نصي: @p الصفحة، @s عنوان الباب، و«رقم - الصدر … العجز»؛ تُحذف علامات الحواشي (¬n)."""
+    blocks, secs, want = [], [], 1
+    for line in (root / fn).read_text(encoding='utf-8').split('\n'):
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('@p '):
+            blocks.append({'page': line[3:].strip(), 'lines': []})
+        elif line.startswith('@s '):
+            secs.append({'title': line[3:].strip(), 'from': want})
+        else:
+            no, body = line.split(' - ', 1)
+            no = int(no.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')))
+            assert no == want, (fn, no, want)
+            body = re.sub(r'\s*\(¬[٠-٩0-9]+\)', '', body)
+            sadr, ajuz = [x.strip() for x in body.split('…')]
+            blocks[-1]['lines'].append(f'{sadr} ... {ajuz}')
+            want += 1
+    for a, b in zip(secs, secs[1:] + [{'from': want}]):
+        a['to'] = b['from'] - 1
+    return blocks, secs
+
+if m.get('file'):
+    spec['verses'], secs = parse_matn_file(m['file'])
+    if 'sections' not in spec:
+        spec['sections'] = secs
+    for s in spec['sections']:
+        s.update({k: v for k, v in spec.get('bab_map', {}).get(s['title'], {}).items()})
 
 out = [f"-- مولَّد بـ scripts/gen_mutun.py من {p.relative_to(root)} — لا يُحرَّر يدويًا", f"-- {spec['title']}",
        "-- كل السجلات «مسودة» حتى تُراجع.", "SET search_path = maknaz, quran, public;", ""]
