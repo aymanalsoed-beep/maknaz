@@ -120,6 +120,7 @@ BEGIN
     THEN RAISE EXCEPTION 'أبيات التحفة ليست 61'; END IF;
 END $$;
 
+<<<<<<< HEAD
 -- التجويد (حفص): كل حكم قاعدة تحت باب «التجويد»، ولها مواضع، ولا أوجه على مواضعها من قِبلها
 DO $$
 DECLARE n bigint;
@@ -141,4 +142,26 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM rule_occurrences o JOIN usul_rules r ON r.id = o.rule_id JOIN spans s ON s.id = o.span_id
     JOIN word_keys k ON k.surah_no = s.surah_no AND k.slot = s.from_slot WHERE k.key = '2:1:1' AND r.conditions->>'tajweed' = 'madda_necessary')
     THEN RAISE EXCEPTION 'لا مد لازم في «الم» (2:1:1)'; END IF;
+=======
+-- أثر القراءات في الوقف والابتداء
+DO $$
+DECLARE bad bigint;
+BEGIN
+  -- كل حكم له عبارة مصدره بحروفها
+  SELECT count(*) INTO bad FROM waqf_judgments WHERE source_text_id IS NULL;
+  IF bad > 0 THEN RAISE EXCEPTION '% من أحكام الوقف بلا عبارة مصدر', bad; END IF;
+  -- كل وجه يتوقف عليه حكم منسوب إلى قارئ
+  SELECT count(*) INTO bad FROM waqf_judgment_wujuh jw WHERE NOT EXISTS (SELECT 1 FROM attributions a WHERE a.wajh_id = jw.wajh_id);
+  IF bad > 0 THEN RAISE EXCEPTION '% من أوجه أحكام الوقف بلا نسبة', bad; END IF;
+  -- كل موضع وقف له حكم
+  SELECT count(*) INTO bad FROM waqf_points p WHERE NOT EXISTS (SELECT 1 FROM waqf_judgments j WHERE j.point_id = p.id);
+  IF bad > 0 THEN RAISE EXCEPTION '% من مواضع الوقف بلا حكم', bad; END IF;
+  -- مثال معروف: ﴿يُحَاسِبۡكُم بِهِ ٱللَّهُۖ﴾ كافٍ عند القسطلاني على رفع «فيغفر» و«يعذب» (وجها حفص)
+  IF NOT EXISTS (SELECT 1 FROM waqf_judgments j JOIN waqf_points p ON p.id = j.point_id
+                 JOIN word_keys k ON k.surah_no = p.surah_no AND k.slot = p.slot AND k.key = '2:284:17'
+                 JOIN sources s ON s.id = j.source_id AND s.short_title = 'لطائف الإشارات'
+                 WHERE j.grade = 'kafi'
+                   AND (SELECT count(*) FROM waqf_judgment_wujuh jw JOIN wujuh w ON w.id = jw.wajh_id AND w.is_hafs WHERE jw.judgment_id = j.id) = 2)
+    THEN RAISE EXCEPTION 'حكم الوقف على «الله» (البقرة 284) غير مُدخل كما ينبغي'; END IF;
+>>>>>>> origin/main
 END $$;
