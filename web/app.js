@@ -490,7 +490,7 @@ function renderLegend() {
       '<a class="muted" href="#j">أحكام التجويد ومواضعها</a>'
     : `<span><i class="sw f"></i>خلاف فرش</span><span><i class="sw u"></i>خلاف في الأصول</span><span class="muted">${esc(META.cover || '')}</span>` +
       (S.tajweed ? '<span class="muted">مصحف التجويد الملوّن لرواية حفص، ويظهر حين يكون المعروض مصحف حفص.</span>' : ''));
-  $('#tjB').onclick = () => { S.tajweed = !S.tajweed; localStorage.setItem('maknaz.tajweed', S.tajweed ? '1' : ''); renderLegend(); applyLens(); };
+  $('#tjB').onclick = () => { S.tajweed = !S.tajweed; localStorage.setItem('maknaz.tajweed', S.tajweed ? '1' : ''); renderLegend(); applyLens(); if (typeof Player !== 'undefined') Player.render(); };
 }
 function applyLens() {
   renderLegend();
