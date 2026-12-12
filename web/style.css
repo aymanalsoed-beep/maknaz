@@ -29,6 +29,22 @@ a{color:var(--nili2)}
 .legend{display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center;padding:8px clamp(14px,3vw,32px);font-size:14.5px;border-bottom:1px solid var(--line);background:#fff}
 .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:6px}
 .sw.f{background:var(--farsh)} .sw.u{background:var(--usul)}
+.tjb{background:#fff;border:1px solid var(--line);color:var(--nili);border-radius:999px;padding:2px 14px;cursor:pointer;font:inherit;font-weight:700}
+.tjb:hover{border-color:var(--fay)} .tjb.on{background:var(--nili);border-color:var(--nili);color:#fff}
+/* أحكام التجويد */
+.tjw{font-family:'rw-hafs',var(--quran);font-size:34px;line-height:1.9;text-align:center;margin:4px 0 8px}
+.tjr{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:#fff}
+.tjr p{margin:6px 0}
+.tjc{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.tjk{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;text-decoration:none;color:var(--ink)}
+.tjk:hover{border-color:var(--fay)} .tjk .d{font-size:14.5px;color:var(--muted)}
+.tjs{color:var(--muted);max-width:320px;margin:6px 0 10px}
+.tjs select{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.tjlist{display:flex;flex-wrap:wrap;gap:6px 10px;font-family:'rw-hafs',var(--quran);font-size:26px;line-height:1.8}
+.tjlist a{text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 8px;background:#fff}
+.tjlist a:hover{border-color:var(--fay)} .tjlist small{font-family:var(--ui);font-size:12px;color:var(--muted);margin-inline-start:4px}
+/* مصحف التجويد: ألوان الأحكام من الخط، فلا يُغيَّر لون الكلمة، ويبقى تظليل الخلاف خلفية */
+.frame.tj .w.xf,.frame.tj .w.xu{color:inherit}
 
 /* المصحف */
 main{padding:18px clamp(8px,2vw,24px) 60px}
@@ -355,3 +371,46 @@ dialog#about::backdrop{background:rgba(35,40,79,.45)}
 .wqj .c{color:var(--nili2)}
 .wqj .who{margin:4px 0}
 .sw.wq{background:#A4472F;width:9px;height:9px;border-radius:50%;vertical-align:1px}
+/* تحضير القراءة: الكلمات المخالفة، عرض الجمع، نافذة المصحف */
+.tview{margin:8px 0 14px}
+.tkh{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.tkh>b{min-width:90px}
+.tlst{display:flex;flex-direction:column;gap:6px}
+.tli{background:#fff;border:1px solid var(--line);border-radius:12px}
+.tli>summary{display:grid;grid-template-columns:2.2em minmax(9em,1fr) 3fr auto;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;list-style:none}
+.tli>summary::-webkit-details-marker{display:none}
+.tli .no{color:var(--muted);text-align:center}
+.tli .loc{display:flex;flex-direction:column;line-height:1.4}
+.tli .loc a{text-decoration:none;font-size:1.2em}
+.tli .tag{font-size:12px;border-radius:8px;padding:1px 8px;white-space:nowrap}
+.tli .tag.f{background:var(--farsh-bg);color:#1f6f66}
+.tli .tag.u{background:var(--usul-bg);color:#80591a}
+.tli[open]{box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.tdet{padding:4px 14px 12px;border-top:1px solid var(--line)}
+.trd{display:inline-block;margin-inline-end:10px}
+.trd .qt{font-weight:600}
+.trd.hafs{color:var(--muted)}
+.tseg-j{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.tseg-j h3{margin:0 0 6px;font-size:1em;font-weight:500}
+.tseg-j h3 .qt{font-size:1.25em}
+.tsharh{background:var(--paper);border-radius:10px;padding:6px 10px;margin-bottom:6px;line-height:1.9}
+.tpos{display:block;margin:2px 0}
+.tpos i{font-style:normal;display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:var(--nili);color:#fff;font-size:12px;margin-inline-end:4px}
+.tsteps{margin:4px 0;padding-inline-start:1.6em;list-style-type:arabic-indic}
+.tsteps li{margin:3px 0}
+.tstep1{margin:4px 0}
+.tmushaf{position:relative}
+.tpop{position:fixed;z-index:30;max-width:min(360px,90vw);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:10px 12px}
+.tph{display:flex;align-items:baseline;gap:8px;justify-content:space-between;margin-bottom:4px}
+@media (max-width:640px){.tli>summary{grid-template-columns:2em 1fr auto}.tli .rd{grid-column:1/-1}}
+@media print{.tli{break-inside:avoid}.tli .tdet{display:block}.tpop{display:none}}
+.tli .qt,.trd .qt,.tseg-j .qt,.tph .qt{font-family:var(--quran);color:var(--nili)}
+.tli .loc .qt{font-size:24px}.trd .qt,.tsharh .qt,.tsteps .qt,.tph .qt{font-size:22px}
+.tqy{font-size:14px;color:#80591a;background:var(--usul-bg);border-radius:8px;padding:2px 8px;margin-top:4px}
+.tqy p{margin:2px 0}.tqy .qt{font-size:19px;text-decoration:none}
+.tshumus{margin:6px 0;padding-inline-start:2em;list-style-type:arabic-indic}
+.tshumus li{margin:4px 0;line-height:2}
+.tshumus .qt{font-family:var(--quran);font-size:22px}
+.tshumus .sw.f{color:#c0392b}.tshumus .sw.u{color:#7a4fa3}.tshumus .sw.ch{text-decoration:underline dotted}
+.tshumus .who{color:#5b4a8b;font-weight:500;margin-inline-start:6px}
+.tshm{font-size:15px;margin:6px 0}.tshm a{white-space:nowrap}
